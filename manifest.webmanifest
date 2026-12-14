@@ -1,0 +1,1 @@
+{"name": "Caddie IA en directo", "short_name": "Caddie IA", "start_url": "./", "display": "standalone", "orientation": "any", "background_color": "#04100b", "theme_color": "#0e3b2c", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]}
