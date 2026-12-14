@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e3b2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Caddie IA en directo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--green:#0e3b2c;--green2:#16533e;--acc:#ffd23f;--red:#ff3b30;--ok:#2fa866;--warn:#e9a21b;--bad:#e5483b;--ink:#eaf5ee;--mut:#a9c7b5}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#04100b;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid #ffffff2a;background:#0b2a1f;padding:0 14px;font-weight:600;cursor:pointer}
+button.pri{background:var(--acc);color:#1a1a00;border-color:var(--acc)}
+button:disabled{opacity:.4}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input{min-height:44px;border-radius:12px;border:1px solid #ffffff2a;background:#0b2a1f;padding:0 10px;width:100%}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:var(--green);flex-wrap:wrap}
+header h1{font-size:24px;color:#fff;margin-right:auto}
+.seg{display:flex;background:#0a2c20;border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;min-height:38px;padding:0 12px;color:#cfe8d8}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1a1a00}
+#club{width:auto;min-height:40px}
+#gear{min-height:40px;padding:0 12px}
+
+#stageWrap{position:relative;background:#000;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cam{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.chip{position:absolute;left:10px;top:10px;background:#000a;border-radius:20px;padding:6px 12px;font-weight:600;font-size:15px;max-width:calc(100% - 20px)}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mut);margin-right:8px;vertical-align:middle}
+.chip.live i{background:var(--ok)}.chip.busy i{background:var(--acc)}.chip.err i{background:var(--bad)}
+#hint{position:absolute;left:10px;right:10px;bottom:10px;background:#000b;border-radius:14px;padding:10px 12px;font-size:15px}
+#start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 35%,#16533e,#04100b 70%)}
+#start h2{font-size:clamp(34px,8vw,52px);color:#fff}
+#start p{color:var(--mut);max-width:460px;margin:10px auto 18px}
+#start button{min-height:56px;font-size:18px;padding:0 26px}
+
+footer{background:#071a12;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);display:grid;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.st{background:#0b2a1f;border-radius:12px;padding:6px 8px}
+.st span{display:block;font-size:12px;color:var(--mut)}
+.st b{font-family:"Barlow Condensed";font-size:24px;line-height:1.1}
+.bar{display:flex;gap:6px;flex-wrap:wrap}.bar button{flex:1 1 auto}
+#tip{font-size:15px;min-height:1.4em}
+#tip b{color:var(--acc)}
+
+.sheet{position:fixed;inset:0;background:#000a;display:grid;align-items:end;z-index:20}
+.sheet>div{background:#0a2219;border-radius:20px 20px 0 0;max-height:88vh;overflow:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);display:grid;gap:12px;width:100%;max-width:720px;margin:0 auto}
+.sheet h2{font-size:30px;color:#fff}
+.f{display:grid;gap:4px}.f>span{font-size:13px;color:var(--mut);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.small{font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:20px;color:#fff}
+.ok{background:var(--ok)}.warn{background:var(--warn)}.bad{background:var(--bad)}
+.met{display:grid;gap:8px}
+.m{background:#0e2d22;border-radius:14px;padding:10px 12px;display:grid;gap:3px}
+.m .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.m b{font-family:"Barlow Condensed";font-size:24px}
+.card{background:#0e2d22;border-radius:14px;padding:12px;display:grid;gap:6px}
+.card h3{font-size:20px;color:var(--acc)}
+.lab{color:#9fd3b4;font-size:13px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid #ffffff1a;text-align:left}th{color:var(--mut);font-weight:600}
+.cal{position:absolute;left:10px;right:10px;bottom:10px;background:#000d;border-radius:14px;padding:12px;display:grid;gap:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Caddie IA</h1>
+    <div class="seg" role="group" aria-label="Modo">
+      <button id="mSwing" aria-pressed="true">Swing</button>
+      <button id="mRange" aria-pressed="false">Rango</button>
+    </div>
+    <select id="club" aria-label="Palo"></select>
+    <button id="gear" aria-label="Ajustes">Ajustes</button>
+  </header>
+
+  <div id="stageWrap">
+    <video id="cam" playsinline muted autoplay></video>
+    <canvas id="view"></canvas>
+    <div class="chip" id="chip"><i></i><span id="chipT">Cámara apagada</span></div>
+    <div id="hint" class="hide"></div>
+    <div id="start">
+      <div>
+        <h2>Tu swing y tu bola, en directo</h2>
+        <p>Pon el móvil en un trípode. <b>Swing</b>: de frente o desde atrás, cuerpo entero. <b>Rango</b>: detrás de la bola, mirando al objetivo y con tu cuerpo a la vista. La app encuentra la bola sola.</p>
+        <button class="pri" id="go">Encender cámara</button>
+        <p class="small" id="startErr"></p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="stats">
+      <div class="st"><span id="s1l">Tempo</span><b id="s1">–</b></div>
+      <div class="st"><span id="s2l">Manos</span><b id="s2">–</b></div>
+      <div class="st"><span id="s3l">Distancia</span><b id="s3">–</b></div>
+      <div class="st"><span id="s4l">Forma</span><b id="s4">–</b></div>
+    </div>
+    <div id="tip" aria-live="polite"><span class="small">Cuando hagas un swing, aquí aparece lo que debes corregir.</span></div>
+    <div class="bar">
+            <button id="bReplay" disabled>Repetición</button>
+      <button id="bDetail" disabled>Detalle</button>
+      <button id="bSession">Sesión</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Ajustes -->
+<div class="sheet hide" id="shSet"><div>
+  <h2>Ajustes</h2>
+  <div class="two">
+    <label class="f"><span>Mano</span><select id="sHand"><option value="d">Diestro</option><option value="z">Zurdo</option></select></label>
+    <label class="f"><span>Vista en modo Swing</span><select id="sView"><option value="frente">De frente</option><option value="atras">Desde atrás</option></select></label>
+  </div>
+  <div class="two">
+    <label class="f"><span>Tu altura (cm)</span><input id="sHeight" type="number" inputmode="numeric" min="120" max="220"></label>
+    <label class="f"><span>Voz del entrenador</span><select id="sVoice"><option value="1">Activada</option><option value="0">Desactivada</option></select></label>
+  </div>
+  <div class="two">
+    <label class="f"><span>Lente de la cámara</span><select id="sLens"><option value="68">Normal (1x)</option><option value="105">Gran angular (0,5x)</option></select></label>
+    <label class="f"><span>Móvil → bola si no se te ve (m)</span><input id="sCamD" type="number" inputmode="decimal" step="0.5" min="1" max="15"></label>
+  </div>
+  <label class="f"><span>Tu fallo habitual</span><select id="sMiss"><option value="">No sé / ninguno</option><option>Slice</option><option>Gancho</option><option>Golpe gordo</option><option>Topo</option><option>Falta de distancia</option><option>Dirección irregular</option></select></label>
+  <label class="f"><span>Clave de la API de Anthropic (opcional, para el diagnóstico con Claude)</span><input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+  <p class="small" style="margin:0">La clave se guarda solo en este móvil y se envía únicamente a api.anthropic.com. Sin clave, el entrenador funciona igual con reglas de biomecánica.</p>
+  <button class="pri" id="setClose">Guardar</button>
+</div></div>
+
+<!-- Detalle -->
+<div class="sheet hide" id="shDet"><div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dTitle">Último golpe</h2><button id="detClose">Cerrar</button></div>
+  <div id="dShot"></div>
+  <div class="met" id="dMet"></div>
+  <div id="dCoach"></div>
+  <button class="pri" id="bAI">Diagnóstico con Claude</button>
+  <div id="dAI" aria-live="polite"></div>
+</div></div>
+
+<!-- Sesión -->
+<div class="sheet hide" id="shSes"><div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Sesión de hoy</h2><button id="sesClose">Cerrar</button></div>
+  <div id="sesClubs"></div>
+  <div id="sesList"></div>
+  <div class="bar"><button id="sesCsv">Descargar CSV</button><button id="sesClear">Borrar sesión</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script>
+/* Modelo de vuelo + ajuste desde la cámara */
+const FL=(()=>{
+const D=Math.PI/180,P=[0.22,0.3,2,0.3,20];
+function traj(v,th,ph,rpm,tmax,dt=.004){ // positions sampled every dt until tmax or landing
+  const rho=1.2,A=0.00143,m=0.04593,r=0.021335,k=.5*rho*A/m;
+  const d=[Math.sin(ph),0,Math.cos(ph)],w=[-d[2],0,d[0]];
+  let p=[0,0,0],u=[v*Math.cos(th)*d[0],v*Math.sin(th),v*Math.cos(th)*d[2]],om=rpm*2*Math.PI/60,t=0;const out=[[0,0,0,0]];
+  while(t<tmax){
+    const s=Math.hypot(u[0],u[1],u[2]),S=r*om/s,Cd=P[0]+P[1]*S,Cl=Math.min(P[3],P[2]*S);
+    const c=[w[1]*u[2]-w[2]*u[1],w[2]*u[0]-w[0]*u[2],w[0]*u[1]-w[1]*u[0]];
+    for(let i=0;i<3;i++)u[i]+=(-k*Cd*s*u[i]+k*Cl*s*c[i])*dt;u[1]-=9.81*dt;
+    for(let i=0;i<3;i++)p[i]+=u[i]*dt;om*=Math.exp(-dt/P[4]);t+=dt;out.push([t,p[0],p[1],p[2]]);
+    if(p[1]<0&&t>.1)break;
+  }
+  return out;
+}
+function at(tr,t,dt=.004){if(t<=0)return[0,0,0];const i=Math.min(tr.length-2,Math.floor(t/dt)),a=tr[i],b=tr[i+1],f=Math.max(0,Math.min(1,(t-a[0])/((b[0]-a[0])||1)));return[a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f]}
+function project(p,cam){const Z=cam.Z0+p[2];if(Z<.3)return null;return{x:cam.cx+cam.f*(cam.X0+p[0])/Z,y:cam.cy+cam.f*(cam.Yc-p[1])/Z}}
+function carry(v,th,ph,rpm){const tr=traj(v,th,ph,rpm,12,.005),e=tr[tr.length-1];return{carry:Math.hypot(e[1],e[3]),lat:e[1],hang:e[0],apex:Math.max(...tr.map(q=>q[2]))}}
+// pts: [{x,y,t}] t relative to the first point (ball at rest = launch estimate). cam:{f,cx,cy,Z0,X0,Yc}. club:{rpm,v0,th0}
+function fit(pts,cam,club){
+  const obs=pts.slice(1);if(obs.length<3)return null;
+  const tmax=Math.max(...obs.map(p=>p.t))+.1;
+  function cost(v,th,ph,t0,yOnly){
+    const tr=traj(v,th,ph,club.rpm,tmax);let e=0;
+    for(const o of obs){const q=project(at(tr,o.t-t0),cam);if(!q){e+=1e4;continue}const dx=yOnly?0:q.x-o.x,dy=q.y-o.y;e+=Math.min(dx*dx+dy*dy,900)}
+    e/=obs.length;
+    e+=.15*((v-club.v0)/club.v0/.35)**2+.1*((th/D-club.th0)/12)**2; // ligera preferencia por valores normales del palo
+    return e;
+  }
+  let best=[1e18];
+  const phs=[];
+  // phi inicial desde el desplazamiento lateral del último punto visible
+  for(let v=20;v<=85;v+=2.5)for(let a=3;a<=40;a+=1.5)for(let t0=-.04;t0<=.045;t0+=.01)
+    {const c=cost(v,a*D,0,t0,true);if(c<best[0])best=[c,v,a*D,0,t0]}
+  best[0]=cost(best[1],best[2],0,best[4]);
+  for(let ph=-20;ph<=20;ph+=1){const c=cost(best[1],best[2],ph*D,best[4]);if(c<best[0])best=[c,best[1],best[2],ph*D,best[4]]}
+  // refinamiento por coordenadas
+  let st=[2,1.5*D,1*D,.008];
+  for(let it=0;it<40;it++){let imp=false;for(let k=0;k<4;k++)for(const s of[-1,1]){const p=best.slice(1);p[k]+=s*st[k];if(p[0]<15||p[0]>90||p[1]<1*D||p[1]>45*D||Math.abs(p[3])>.07)continue;const c=cost(...p);if(c<best[0]){best=[c,...p];imp=true}}if(!imp)st=st.map(x=>x/2)}
+  const [err,v,th,ph,t0]=best;const cr=carry(v,th,ph,club.rpm);
+  return{v,th,ph,t0,err,...cr};
+}
+return{traj,at,project,carry,fit,D};
+})();
+if(typeof module!=='undefined')module.exports=FL;
+if(typeof window!=='undefined')window.FL=FL;
+
+</script>
+<script>
+{
+/* ================= utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('caddie.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('caddie.'+k,JSON.stringify(v))}catch(e){}}};
+const nowS=()=>performance.now()/1000;
+// nombre, factor de impacto (smash), spin típico (rpm), vel. bola típica amateur (m/s), ángulo de salida típico (°)
+const CLUBS=[['Driver',1.46,2700,63,13],['Madera 3',1.44,3600,59,12],['Híbrido',1.40,4400,55,14],['Hierro 5',1.36,5300,52,14],['Hierro 6',1.35,6200,50,16],['Hierro 7',1.33,7000,48,18],['Hierro 8',1.31,7900,46,20],['Hierro 9',1.29,8600,43,22],['PW',1.25,9300,40,25],['SW',1.18,10500,33,30]];
+const clubInfo=n=>{const c=CLUBS.find(k=>k[0]===n)||CLUBS[5];return{name:c[0],smash:c[1],rpm:c[2],v0:c[3],th0:c[4]}};
+$('#club').innerHTML=CLUBS.map(c=>`<option>${c[0]}</option>`).join('');
+const cfg=Object.assign({hand:'d',view:'frente',height:175,voice:'1',camD:3,lens:'68',miss:'',key:'',club:'Hierro 7',mode:'swing'},LS.get('cfg',{}));
+$('#club').value=cfg.club;
+function saveCfg(){LS.set('cfg',cfg)}
+let session=LS.get('session',[]);
+
+/* ================= estado ================= */
+const cam=$('#cam'),view=$('#view'),vx=view.getContext('2d');
+const proc=document.createElement('canvas'),px=proc.getContext('2d',{willReadFrequently:true});
+const PW=480; let PH=360;
+const BUF_S=7.5,BW=320;
+const focal=()=>(Math.max(PW,PH)/2)/Math.tan((+cfg.lens||68)/2*Math.PI/180);
+const S={running:false,frames:[],pose:null,poseBusy:false,poseFrame:null,lastSwingT:-99,armedTop:-1,review:null,phase:'live',
+  ball:{spot:null,cand:null,candN:0,ref:null,refT:0,state:'idle',pts:[],prev:null,vel:null,lost:0,launchT:0},
+  last:null,fit:{x:0,y:0,w:1,h:1},addrLm:null};
+let fid=0;
+
+/* ================= modo ================= */
+function setMode(m){cfg.mode=m;saveCfg();$('#mSwing').setAttribute('aria-pressed',m==='swing');$('#mRange').setAttribute('aria-pressed',m==='range');
+  S.ball.state='idle';S.ball.pts=[];S.ball.spot=null;S.ball.candN=0;statLabels();hint();}
+function statLabels(){const r=cfg.mode==='range';[['s1l',r?'Vel. bola':'Tempo'],['s2l',r?'Vel. palo':'Manos'],['s3l',r?'Metros':'Swing'],['s4l',r?'Dirección':'Forma']].forEach(([i,t])=>$('#'+i).textContent=t)}
+$('#mSwing').onclick=()=>setMode('swing');$('#mRange').onclick=()=>setMode('range');
+$('#club').onchange=e=>{cfg.club=e.target.value;saveCfg()};
+function hint(){
+  const h=$('#hint');let t='';
+  if(!S.running){h.classList.add('hide');return}
+  if(cfg.mode==='range'&&!S.ball.spot)t='Buscando la bola… Colócate a la vista con la bola delante. Si tarda, tócala una vez en la pantalla.';
+  else if(cfg.mode==='range')t='Bola lista. Golpea: la línea la sigue en directo y te digo metros y velocidades.';
+  else t=(cfg.view==='frente'?'De frente':'Desde atrás')+': que se vea el cuerpo entero. Haz tu swing cuando el esqueleto aparezca.';
+  h.textContent=t;h.classList.toggle('hide',!t);
+}
+function chip(t,cls){$('#chipT').textContent=t;$('#chip').className='chip '+(cls||'')}
+
+/* ================= cámara + pose ================= */
+$('#go').onclick=async()=>{
+  $('#startErr').textContent='';
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}}});
+    cam.srcObject=st;await cam.play();
+  }catch(e){$('#startErr').textContent='No pude abrir la cámara. Revisa los permisos del navegador y que la página se abra con https.';return}
+  try{if(navigator.wakeLock)S.wake=await navigator.wakeLock.request('screen')}catch(e){}
+  $('#start').classList.add('hide');S.running=true;setMode(cfg.mode);
+  PH=Math.round(PW*cam.videoHeight/cam.videoWidth);proc.width=PW;proc.height=PH;
+  resize();chip('Cargando detector de postura…','busy');
+  try{
+    const p=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});
+    p.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
+    p.onResults(r=>{const f=S.poseFrame;if(f&&r.poseLandmarks)f.lm=r.poseLandmarks.map(q=>({x:q.x,y:q.y,v:q.visibility??1}));});
+    await p.initialize();S.pose=p;chip('En directo','live');
+  }catch(e){chip('Sin detector de postura (solo trazador)','err')}
+  loop();
+};
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&S.running){try{if(navigator.wakeLock)S.wake=await navigator.wakeLock.request('screen')}catch(e){}}});
+function resize(){const r=$('#stageWrap').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);view.width=r.width*d;view.height=r.height*d;
+  const vw=cam.videoWidth||16,vh=cam.videoHeight||9,s=Math.min(view.width/vw,view.height/vh);S.fit={w:vw*s,h:vh*s,x:(view.width-vw*s)/2,y:(view.height-vh*s)/2};}
+window.addEventListener('resize',resize);
+const toV=(x,y)=>({x:S.fit.x+x/PW*S.fit.w,y:S.fit.y+y/PH*S.fit.h});
+const fromV=(cx,cy)=>{const r=view.getBoundingClientRect(),d=view.width/r.width;return{x:((cx-r.left)*d-S.fit.x)/S.fit.w*PW,y:((cy-r.top)*d-S.fit.y)/S.fit.h*PH}};
+
+function gray(){const d=px.getImageData(0,0,PW,PH).data,g=new Uint8Array(PW*PH);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;return g}
+
+function loop(){
+  const step=async()=>{
+    if(!S.running)return;
+    const t=nowS();
+    if(S.phase==='live'){
+      px.drawImage(cam,0,0,PW,PH);
+      const f={id:++fid,t,lm:null,g:null,bmp:null};
+      if(cfg.mode==='range')f.g=gray();
+      if(!S.lastBmpT||t-S.lastBmpT>=1/32){S.lastBmpT=t;try{f.bmp=await createImageBitmap(proc,{resizeWidth:BW,resizeHeight:Math.round(BW*PH/PW)})}catch(e){try{f.bmp=await createImageBitmap(proc)}catch(e2){}}}
+      S.frames.push(f);
+      while(S.frames.length&&S.frames[0].t<t-BUF_S){const o=S.frames.shift();o.bmp&&o.bmp.close&&o.bmp.close()}
+      if(S.pose&&!S.poseBusy){S.poseBusy=true;S.poseFrame=f;S.pose.send({image:proc}).catch(()=>{}).finally(()=>{S.poseBusy=false;onPose(f)})}
+      if(f.g){ballStep(f);f.g=null}
+      drawLive(f);
+    }else if(S.phase==='review'){drawReview()}
+    if(cam.requestVideoFrameCallback&&S.phase==='live')cam.requestVideoFrameCallback(step);else requestAnimationFrame(step);
+  };
+  step();
+}
+
+/* ================= dibujo ================= */
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+function skel(ctx,lm,map,lw){
+  if(!lm)return;ctx.lineWidth=lw;ctx.lineCap='round';ctx.strokeStyle='rgba(255,210,63,.95)';ctx.beginPath();
+  for(const[a,b]of BONES){if(lm[a].v<.3||lm[b].v<.3)continue;const p=map(lm[a].x*PW,lm[a].y*PH),q=map(lm[b].x*PW,lm[b].y*PH);ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y)}ctx.stroke();
+  ctx.fillStyle='#ff3b30';for(const i of[0,11,12,13,14,15,16,23,24,25,26,27,28]){const p=map(lm[i].x*PW,lm[i].y*PH);ctx.beginPath();ctx.arc(p.x,p.y,lw*1.3,0,7);ctx.fill()}
+}
+function lastLm(){for(let i=S.frames.length-1;i>=0&&i>S.frames.length-6;i--)if(S.frames[i].lm)return S.frames[i].lm;return null}
+function drawLive(f){
+  vx.fillStyle='#000';vx.fillRect(0,0,view.width,view.height);
+  vx.drawImage(cam,S.fit.x,S.fit.y,S.fit.w,S.fit.h);
+  skel(vx,lastLm(),toV,Math.max(3,view.width/220));
+  if(cfg.mode==='range'){
+    const b=S.ball;
+    if(b.spot&&b.state==='idle'){const p=toV(b.spot.x,b.spot.y);vx.strokeStyle='#ffd23f';vx.lineWidth=3;vx.beginPath();vx.arc(p.x,p.y,view.width/40,0,7);vx.stroke()}
+    if(!b.spot&&b.cand){const p=toV(b.cand.x,b.cand.y);vx.strokeStyle='rgba(255,210,63,.55)';vx.setLineDash([4,4]);vx.lineWidth=2;vx.beginPath();vx.arc(p.x,p.y,view.width/40,0,7);vx.stroke();vx.setLineDash([])}
+    if(b.pts.length>1)tracer(vx,b.pts,toV,1e9,null);
+  }
+}
+function curve(pts){
+  if(pts.length<3)return pts.slice();const out=[];
+  for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    for(let s=0;s<6;s++){const t=s/6,t2=t*t,t3=t2*t,cr=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
+      out.push({x:cr(p0.x,p1.x,p2.x,p3.x),y:cr(p0.y,p1.y,p2.y,p3.y),t:p1.t+(p2.t-p1.t)*t})}}
+  out.push(pts[pts.length-1]);return out;
+}
+function tracer(ctx,pts,map,upTo,extra){
+  let c=pts.length>40?pts:curve(pts);if(extra)c=c.concat(extra);
+  const vis=c.filter(p=>p.t<=upTo);if(vis.length<2)return;
+  const lw=Math.max(4,view.width/140);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();vis.forEach((p,i)=>{const q=map(p.x,p.y);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});
+  ctx.shadowColor='#ff3b30';ctx.shadowBlur=lw*3;ctx.strokeStyle='#ff3b30';ctx.lineWidth=lw;ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=lw*.33;ctx.stroke();
+}
+
+/* ================= detección del swing ================= */
+const P=(lm,i)=>({x:lm[i].x*PW,y:lm[i].y*PH});
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function onPose(f){
+  if(!f.lm||S.phase!=='live')return;
+  const lm=f.lm,hand=mid(P(lm,15),P(lm,16)),sh=mid(P(lm,11),P(lm,12)),hip=mid(P(lm,23),P(lm,24)),tl=dist(sh,hip)||1;
+  f.hand=hand;f.tl=tl;
+  if(hand.y<sh.y-.1*tl)S.armedTop=f.t;
+  const F=S.frames.filter(q=>q.hand);const n=F.length;if(n<3)return;
+  const a=F[n-2],b=F[n-1];const sp=dist(a.hand,b.hand)/tl/((b.t-a.t)||.03);b.sp=sp;if(sp>2.5)S.lastFastT=f.t;
+  if(sp<.8&&hand.y>mid(sh,hip).y)S.addrLm=lm;
+  if(S.armedTop>0&&f.t-S.armedTop<1.5&&f.t-S.lastSwingT>3&&hand.y>mid(sh,hip).y&&sp>3){
+    S.lastSwingT=f.t;S.armedTop=-1;
+    const tImp=f.t;chip('Swing detectado','busy');
+    if(cfg.mode==='swing'||!S.ball.spot)setTimeout(()=>finishSwing(tImp),900);
+    else S.ball.swingT=tImp;
+  }
+}
+function finishSwing(tImp,shot){
+  if(S.phase!=='live')return;
+  const pre=shot?2.2:3;
+  const sw=S.frames.filter(f=>f.t>=tImp-pre&&f.t<=tImp+1.2);
+  const all=S.frames.filter(f=>f.t>=tImp-pre&&f.t<=(shot?shot.endT:tImp+1.2));
+  const res=computeSwing(sw,cfg.mode==='range'?'atras':cfg.view);
+  if(shot)shot.fit=analyseShot(shot);
+  enterReview(all,res,shot||null);
+}
+
+/* ================= métricas ================= */
+function ang(a,b,c){const v1={x:a.x-b.x,y:a.y-b.y},v2={x:c.x-b.x,y:c.y-b.y};return Math.acos(Math.max(-1,Math.min(1,(v1.x*v2.x+v1.y*v2.y)/((Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y))||1))))*180/Math.PI}
+function sm(a){return a.map((v,i)=>{let s=0,c=0;for(let k=-1;k<=1;k++)if(a[i+k]!=null){s+=a[i+k];c++}return s/c})}
+function rate(v,g,o){if(v>=g[0]&&v<=g[1])return['ok',100];if(v>=o[0]&&v<=o[1]){const d=v<g[0]?(g[0]-v)/((g[0]-o[0])||1):(v-g[1])/((o[1]-g[1])||1);return['warn',Math.round(85-d*30)]}return['bad',35]}
+function spineDeg(lm){const s=mid(P(lm,11),P(lm,12)),h=mid(P(lm,23),P(lm,24));return Math.atan2(Math.abs(s.x-h.x),h.y-s.y)*180/Math.PI}
+function computeSwing(win,viewMode){
+  const F=win.filter(f=>f.lm);if(F.length<10)return null;
+  const hy=sm(F.map(f=>mid(P(f.lm,15),P(f.lm,16)).y)),hx=sm(F.map(f=>mid(P(f.lm,15),P(f.lm,16)).x));
+  const sp=F.map((f,i)=>i?Math.hypot(hx[i]-hx[i-1],hy[i]-hy[i-1])/((f.t-F[i-1].t)||.03):0);
+  const p=sp.indexOf(Math.max(...sp));
+  let imp=p;for(let i=Math.max(1,p-3);i<=Math.min(F.length-1,p+3);i++)if(hy[i]>hy[imp])imp=i;
+  let top=0;for(let i=0;i<imp;i++)if(hy[i]<hy[top])top=i;if(top<1)return null;
+  let mx=-1e9;for(let i=0;i<top;i++)mx=Math.max(mx,hy[i]);let addr=0;for(let i=0;i<top;i++)if(hy[i]>=mx-2)addr=i;
+  let fin=imp;for(let i=imp+1;i<F.length;i++)if(hy[i]<hy[fin])fin=i;
+  const A=F[addr].lm,T=F[top].lm,I=F[imp].lm,E=F[fin].lm;
+  const sw=dist(P(A,11),P(A,12))||1,tl=dist(mid(P(A,11),P(A,12)),mid(P(A,23),P(A,24)))||1;
+  let start=addr;for(let i=addr+1;i<=top;i++)if(Math.hypot(hx[i]-hx[addr],hy[i]-hy[addr])>.15*tl){start=Math.max(addr,i-1);break}
+  const right=cfg.hand==='d',lead=right?[11,13,15,23,25,27]:[12,14,16,24,26,28],trail=right?[12,14,16,24,26,28]:[11,13,15,23,25,27],dir=right?1:-1;
+  // escala: nariz→tobillos ≈ 0,87 de la altura (de pie). En postura de golf se reduce; usamos 0,80.
+  const bodyPx=dist(P(A,0),mid(P(A,27),P(A,28)))||1,mPerPx=(cfg.height/100*.80)/bodyPx;
+  let vmax=0;for(let i=Math.max(1,top);i<=Math.min(F.length-1,imp+1);i++)vmax=Math.max(vmax,sp[i]);
+  const handKmh=vmax*mPerPx*3.6;
+  const M=[];let st,sc;
+  const back=F[top].t-F[start].t,down=F[imp].t-F[top].t,ratio=down>0?back/down:0;
+  [st,sc]=rate(ratio,[2.6,3.4],[2,4.2]);
+  M.push({id:'tempo',name:'Tempo (subida : bajada)',val:ratio.toFixed(1)+' : 1',ideal:'Ideal ≈ 3 : 1',st,sc,note:`Subida ${back.toFixed(2)} s · bajada ${down.toFixed(2)} s`});
+  const la=ang(P(T,lead[0]),P(T,lead[1]),P(T,lead[2]));[st,sc]=rate(la,[160,180],[140,160]);
+  M.push({id:'brazo',name:'Brazo guía arriba',val:Math.round(la)+'°',ideal:'Más de 160°',st,sc});
+  const kn=ang(P(A,lead[3]),P(A,lead[4]),P(A,lead[5]));[st,sc]=rate(kn,[145,168],[135,175]);
+  M.push({id:kn>168?'rodillaR':'rodillaS',name:'Rodillas al preparar',val:Math.round(kn)+'°',ideal:'145°–168°',st,sc});
+  const headV=(P(I,0).y-P(A,0).y)/tl*100;[st,sc]=rate(Math.abs(headV),[0,8],[0,16]);
+  M.push({id:headV>0?'cabezaBaja':'cabezaSube',name:'Cabeza: altura en el impacto',val:(headV>0?'baja ':'sube ')+Math.abs(headV).toFixed(0)+'%',ideal:'< 8% del torso',st,sc});
+  if(viewMode==='frente'){
+    const h2=(P(I,0).x-P(A,0).x)/sw*100*dir;[st,sc]=rate(Math.abs(h2),[0,25],[0,45]);
+    M.push({id:h2>0?'cabezaAdelante':'cabezaAtras',name:'Cabeza: lateral',val:Math.abs(h2).toFixed(0)+'%',ideal:'< 25% del ancho de hombros',st,sc});
+    const sway=(mid(P(A,23),P(A,24)).x-mid(P(T,23),P(T,24)).x)/sw*100*dir;[st,sc]=rate(sway,[-10,20],[-20,38]);
+    M.push({id:'sway',name:'Balanceo de cadera',val:Math.abs(sway).toFixed(0)+'%',ideal:'< 20%',st,sc});
+    const turn=(1-dist(P(T,11),P(T,12))/sw)*100;[st,sc]=rate(turn,[35,100],[20,100]);
+    M.push({id:'giro',name:'Giro de hombros (estimado)',val:Math.round(turn)+'%',ideal:'> 35%',st,sc});
+    const hE=mid(P(E,23),P(E,24)),la2=P(E,lead[5]),ta=P(E,trail[5]),tr=((hE.x-ta.x)/((la2.x-ta.x)||1))*100;[st,sc]=rate(tr,[70,130],[50,150]);
+    M.push({id:'peso',name:'Peso en el final',val:Math.round(tr)+'% delante',ideal:'≥ 70%',st,sc});
+  }else{
+    const sA=spineDeg(A),sI=spineDeg(I),sT=spineDeg(T),loss=sA-sI;[st,sc]=rate(loss,[-4,6],[-8,12]);
+    M.push({id:'columna',name:'Ángulo de columna al impacto',val:(loss>0?'pierdes ':'ganas ')+Math.abs(loss).toFixed(0)+'°',ideal:'±6°',st,sc});
+    const thr=(mid(P(I,23),P(I,24)).x-mid(P(A,23),P(A,24)).x)/tl*100*dir;[st,sc]=rate(thr,[-30,8],[-40,18]);
+    M.push({id:'cadera',name:'Cadera hacia la bola',val:Math.max(0,thr).toFixed(0)+'%',ideal:'< 8%',st,sc});
+    [st,sc]=rate(sA,[25,48],[18,55]);M.push({id:sA<25?'erguido':'agachado',name:'Inclinación al preparar',val:Math.round(sA)+'°',ideal:'25°–48°',st,sc});
+    const k2=sA-sT;[st,sc]=rate(Math.abs(k2),[0,7],[0,13]);M.push({id:'subida',name:'Columna en la subida',val:Math.abs(k2).toFixed(0)+'° de cambio',ideal:'< 7°',st,sc});
+  }
+  const score=Math.round(M.reduce((s,m)=>s+m.sc,0)/M.length);
+  const keys=[['Preparación',F[addr]],['Arriba',F[top]],['Impacto',F[imp]],['Final',F[fin]]];
+  return{M,score,ratio,handKmh,keys,tImp:F[imp].t,tStart:F[Math.max(0,addr-3)].t,tEnd:F[fin].t+.4};
+}
+
+/* ================= entrenador local ================= */
+const COACH={
+  tempo:r=>r<2.6?['Bajas con prisa desde arriba','Al empezar la bajada con los brazos pierdes la secuencia y la cara llega abierta o cerrada.','Cuenta «uno-dos-tres» en la subida y «cuatro» en la bajada. 10 swings al 50% con esa cuenta.']:['Subida demasiado lenta o pausa larga arriba','Una pausa larga te hace perder el ritmo y la energía elástica.','Swings continuos sin parar arriba: 10 seguidos con un hierro 7, como si fuera un péndulo.'],
+  brazo:()=>['El codo del brazo guía se dobla arriba','El arco se acorta y cada golpe tiene una longitud distinta: contacto irregular y menos distancia.','Pon una toalla bajo la axila guía y sube solo hasta donde el brazo siga casi recto. 15 swings a medio ritmo.'],
+  rodillaR:()=>['Piernas demasiado rectas al preparar','Sin flexión no puedes girar la cadera y tiendes a levantarte.','Postura: flexiona hasta que los cordones de las zapatillas queden tapados por las rodillas. Repite la colocación 5 veces antes de cada bola.'],
+  rodillaS:()=>['Demasiado sentado al preparar','Si te sientas mucho, el palo va muy plano y pierdes giro.','Inclínate desde la cadera con la espalda recta y solo una ligera flexión de rodillas. Revisa en el espejo.'],
+  cabezaBaja:()=>['Te hundes hacia la bola','La cabeza baja en la bajada: es la causa típica del golpe gordo.','Pon un palo apoyado en la frente (un amigo o una pared) y haz swings lentos sin que la cabeza baje. 10 repeticiones.'],
+  cabezaSube:()=>['Te levantas en la bajada','Al subir la cabeza, el palo llega alto: topos y golpes finos.','Mantén la mirada en la parte trasera de la bola hasta ver el tee después del impacto. 10 bolas solo pensando en eso.'],
+  cabezaAdelante:()=>['La cabeza se va hacia el objetivo','Adelantarte con la parte de arriba abre el palo y produce slice o golpes tirados.','Pon un palo en el suelo junto a tu pie delantero y deja la cabeza detrás de la bola hasta el impacto. 15 bolas.'],
+  cabezaAtras:()=>['Te quedas atrás','El peso se queda en el pie trasero: golpes gordos o ganchos.','Termina cada swing con la hebilla del cinturón mirando al objetivo y el talón trasero levantado. Mantén el final 3 segundos.'],
+  sway:()=>['Las caderas se desplazan en vez de girar (sway)','Al moverte lateralmente tienes que volver a la bola con precisión perfecta: contacto irregular.','Coloca una bolsa o un palo vertical junto a tu cadera trasera y sube sin tocarlo. 15 swings.'],
+  giro:()=>['Giro de hombros corto','Los brazos hacen el trabajo y pierdes potencia.','Cruza un palo sobre el pecho y gira hasta que apunte a la bola. 10 giros, luego 10 swings con la misma sensación.'],
+  peso:()=>['Terminas con el peso atrás','Sin transferencia de peso no comprimes la bola: pierdes distancia.','Ejercicio del paso: junta los pies, sube el palo y da un paso hacia el objetivo al empezar la bajada. 10 bolas.'],
+  columna:()=>['Te incorporas en la bajada (early extension)','La pelvis va hacia la bola y el pecho se levanta: bloqueos, ganchos y golpes en la punta.','Ponte con los glúteos tocando una pared (o una silla) y mantén el contacto hasta el impacto. 15 swings lentos.'],
+  cadera:()=>['La cadera empuja hacia la bola','Te quedas sin espacio para los brazos: shanks y golpes a la derecha o bloqueados.','Coloca la bolsa detrás de tus glúteos y roza la bolsa con el glúteo delantero en el impacto. 15 swings.'],
+  erguido:()=>['Demasiado erguido al preparar','El palo va muy vertical y cuesta girar.','Inclina el tronco desde la cadera hasta que los brazos cuelguen bajo los hombros.'],
+  agachado:()=>['Demasiado agachado al preparar','Pierdes giro y tiendes a levantarte en la bajada.','Saca el pecho y lleva el peso a la mitad del pie; los brazos deben colgar relajados.'],
+  subida:()=>['Cambias la postura al subir el palo','Si te levantas o te hundes arriba, tienes que compensar en la bajada.','Swings a la mitad mirando tu sombra o el vídeo: la cabeza y la espalda no deben subir ni bajar.']
+};
+function coach(res){
+  if(!res)return null;
+  const bad=res.M.filter(m=>m.st!=='ok').sort((a,b)=>a.sc-b.sc);
+  if(!bad.length)return{title:'Swing sólido',why:'Todas las medidas están en rango. Sigue repitiendo este ritmo.',drill:'Alterna palos cada 5 bolas para mantener la sensación.',ok:true};
+  const m=bad[0],f=COACH[m.id]||(()=>[m.name,'Fuera del rango ideal.','Trabájalo a medio ritmo.']);
+  const [title,why,drill]=f(res.ratio);return{title,why,drill,metric:m};
+}
+function say(t){if(cfg.voice!=='1'||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;speechSynthesis.speak(u)}catch(e){}}
+
+/* ================= trazador / rango ================= */
+function patchDiff(a,b,cx,cy,r){let s=0,n=0;for(let y=Math.max(0,cy-r|0);y<Math.min(PH,cy+r);y++)for(let x=Math.max(0,cx-r|0);x<Math.min(PW,cx+r);x++){s+=Math.abs(a[y*PW+x]-b[y*PW+x]);n++}return n?s/n:0}
+function findBlob(a,b,x0,y0,x1,y1,pred,firstUp){
+  x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(PW-1,x1|0);y1=Math.min(PH-1,y1|0);if(x1<=x0||y1<=y0)return null;
+  let sum=0,sq=0,n=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d=Math.abs(a[y*PW+x]-b[y*PW+x]);sum+=d;sq+=d*d;n++}
+  const m=sum/n,sd=Math.sqrt(Math.max(0,sq/n-m*m)),thr=Math.max(22,m+3.5*sd);
+  let best=null,bs=-1e9;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d=Math.abs(a[y*PW+x]-b[y*PW+x]);if(d<thr)continue;
+    const s=pred?d-2.2*Math.hypot(x-pred.x,y-pred.y):d+(firstUp?(y1-y)*1.5:0);if(s>bs){bs=s;best={x,y}}}
+  if(!best)return null;let cx=0,cy=0,c=0;
+  for(let y=best.y-4;y<=best.y+4;y++)for(let x=best.x-4;x<=best.x+4;x++){if(x<0||y<0||x>=PW||y>=PH)continue;if(Math.abs(a[y*PW+x]-b[y*PW+x])>=thr){cx+=x;cy+=y;c++}}
+  return c?{x:cx/c,y:cy/c}:best;
+}
+function ballStep(f){
+  const b=S.ball,g=f.g;
+  if(b.state==='idle'){
+    if(b.lastT)b.fdt=b.fdt?b.fdt*.9+(f.t-b.lastT)*.1:f.t-b.lastT;b.lastT=f.t;
+    if(f.t-(S.lastFastT||-9)>1.5&&f.id%2===0){
+      const c=detectBall(g);
+      if(c&&b.cand&&dist(c,b.cand)<4){b.candN++;b.cand={x:(b.cand.x*3+c.x)/4,y:(b.cand.y*3+c.y)/4}}else{b.cand=c;b.candN=c?1:0}
+      if(b.candN>=10&&(!b.spot||dist(b.spot,b.cand)>6)){b.spot={...b.cand};b.ref=null;b.stillT=0;hint();chip('Bola detectada','live')}
+    }
+    if(!b.spot){b.prev=g;return}
+    const r=Math.max(3,PW/90);
+    const still=b.prev&&patchDiff(g,b.prev,b.spot.x,b.spot.y,r)<5;
+    if(still){if(!b.stillT)b.stillT=f.t}else b.stillT=0;
+    const swinging=f.t-(S.lastFastT||-9)<1.5;
+    if(b.stillT&&f.t-b.stillT>.8&&!swinging){b.ref=g;b.refT=f.t}
+    const handsOk=!S.pose||f.t-(S.lastFastT||-9)<.5;
+    if(b.ref&&handsOk&&patchDiff(g,b.ref,b.spot.x,b.spot.y,r)>30&&f.t-(b.lastShot||0)>3){
+      b.state='launch';b.launchT=f.t;b.pts=[{x:b.spot.x,y:b.spot.y,t:f.t-.02}];b.pos={...b.spot};b.vel=null;b.lost=0;chip('Siguiendo la bola…','busy');
+    }
+  }else if(b.state==='launch'||b.state==='track'){
+    if(!b.prev){b.prev=g;return}
+    let found;
+    if(!b.vel)found=findBlob(g,b.prev,b.pos.x-PW*.18,b.pos.y-PH*.45,b.pos.x+PW*.18,b.pos.y-2,null,true);
+    else{const pr={x:b.pos.x+b.vel.x,y:b.pos.y+b.vel.y},R=Math.max(10,Math.hypot(b.vel.x,b.vel.y)*1.3+b.lost*4);found=findBlob(g,b.prev,pr.x-R,pr.y-R,pr.x+R,pr.y+R,pr,false)}
+    if(found&&(!b.vel||Math.hypot(found.x-b.pos.x,found.y-b.pos.y)<Math.max(14,Math.hypot(b.vel.x,b.vel.y)*2.6+b.lost*6))){
+      const nv={x:found.x-b.pos.x,y:found.y-b.pos.y};b.vel=b.vel?{x:b.vel.x*.5+nv.x*.5,y:b.vel.y*.5+nv.y*.5}:nv;b.pos=found;b.pts.push({x:found.x,y:found.y,t:f.t});b.lost=0;b.state='track';
+    }else{b.lost++;if(b.vel){b.pos={x:b.pos.x+b.vel.x,y:b.pos.y+b.vel.y};b.vel={x:b.vel.x*.95,y:b.vel.y*.95+.15}}}
+    const out=b.pos.x<0||b.pos.y<0||b.pos.x>PW||b.pos.y>PH;
+    if(b.lost>(b.state==='launch'?20:10)||out||f.t-b.launchT>5){
+      b.state='idle';b.lastShot=f.t;b.ref=null;b.lastT=0;
+      const shot={pts:b.pts.slice(),launchT:b.launchT,endT:f.t,dt:Math.min(.05,b.fdt||1/30)};b.spot=null;b.cand=null;b.candN=0;
+      const tImp=b.swingT&&Math.abs(b.swingT-b.launchT)<1?b.swingT:b.launchT;
+      b.pts=[];b.swingT=0;
+      setTimeout(()=>finishSwing(tImp,shot),50);
+    }
+  }
+  b.prev=g;
+}
+const RING=[[7,0],[-7,0],[0,7],[0,-7],[5,5],[-5,5],[5,-5],[-5,-5]];
+function detectBall(g){
+  const lm=S.addrLm||lastLm();let x0,x1,y0,y1;
+  if(lm){const an=mid(P(lm,27),P(lm,28)),tl=dist(mid(P(lm,11),P(lm,12)),mid(P(lm,23),P(lm,24)))||40,d=cfg.hand==='d'?1:-1;
+    const xa=an.x+d*.3*tl,xb=an.x+d*1.8*tl;x0=Math.min(xa,xb);x1=Math.max(xa,xb);y0=an.y-.4*tl;y1=an.y+.5*tl}
+  else{x0=PW*.15;x1=PW*.85;y0=PH*.45;y1=PH*.97}
+  x0=Math.max(8,x0|0);x1=Math.min(PW-9,x1|0);y0=Math.max(8,y0|0);y1=Math.min(PH-9,y1|0);if(x1-x0<6||y1-y0<6)return null;
+  let best=null,bs=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*PW+x,v=g[i];if(v<150)continue;
+    if(v<g[i-1]||v<=g[i+1]||v<g[i-PW]||v<=g[i+PW])continue;
+    let ring=0;for(const[dx,dy]of RING)ring+=g[i+dy*PW+dx];ring/=8;const c=v-ring;if(c<45)continue;
+    let n=0;for(let yy=-4;yy<=4;yy++)for(let xx=-4;xx<=4;xx++)if(g[i+yy*PW+xx]>v-40)n++;
+    if(n<2||n>45)continue;if(c>bs){bs=c;best={x,y}}}
+  return best;
+}
+function analyseShot(shot){
+  const club=clubInfo(cfg.club),f=focal(),lm=S.addrLm;
+  let Z0=+cfg.camD||3,src='ajuste';
+  if(lm){const bp=Math.abs(mid(P(lm,27),P(lm,28)).y-P(lm,0).y);if(bp>25){Z0=Math.max(1.5,Math.min(15,f*.75*cfg.height/100/bp));src='cuerpo'}}
+  const b0=shot.pts[0];
+  const cam={f,cx:PW/2,cy:PH/2,Z0,X0:(b0.x-PW/2)*Z0/f,Yc:Math.max(.25,Math.min(2.2,(b0.y-PH/2)*Z0/f))};
+  const tImp=shot.launchT-.5*shot.dt;
+  const pts=shot.pts.map((p,i)=>({x:p.x,y:p.y,t:i?p.t-tImp:0}));
+  if(pts.length<4)return{ok:false,why:'pocos puntos',cam,tImp,club,n:pts.length};
+  let r=null;try{r=FL.fit(pts,cam,club)}catch(e){}
+  if(!r)return{ok:false,why:'sin ajuste',cam,tImp,club,n:pts.length};
+  const ok=r.err<40&&r.v>club.v0*.45&&r.v<club.v0*1.6;
+  const ball=r.v*3.6;
+  return{ok,r,cam,tImp,club,n:pts.length,src,ball,clubSpd:ball/club.smash,carry:r.carry,lat:r.lat,hang:r.hang,launch:r.th*180/Math.PI};
+}
+function projPath(A){
+  if(!A||!A.r)return null;const tr=FL.traj(A.r.v,A.r.th,A.r.ph,A.club.rpm,Math.min(10,A.r.hang+.2),.02);
+  const out=[];for(const q of tr){const p=FL.project([q[1],q[2],q[3]],A.cam);if(!p)break;out.push({x:p.x,y:p.y,t:A.tImp+q[0]+(A.r.t0||0)})}return out;
+}
+function shapeOf(pts){
+  if(!pts||pts.length<4)return null;const n=pts.length,q=Math.max(2,Math.round(n*.3)),s=pts[0],a=pts[q-1];
+  const pred=s.x+(a.x-s.x)/((a.y-s.y)||-1)*(pts[n-1].y-s.y),c=(pts[n-1].x-pred)/PW*100;
+  const right=cfg.hand==='d';return Math.abs(c)<3?'Recta':c>0?(right?'Fade':'Draw'):(right?'Draw':'Fade');
+}
+
+/* ================= repetición ================= */
+function enterReview(win,res,shot){
+  S.phase='review';
+  const frames=win.filter(f=>f.bmp);
+  const A=shot&&shot.fit,proj=A&&A.ok?projPath(A):null;
+  const t0=res?res.tStart:(shot?shot.launchT-1.5:frames[0]?.t||0);
+  let t1=shot?Math.max(shot.endT,(res?.tEnd||0)):(res?res.tEnd:frames.at(-1)?.t||0);
+  if(proj&&proj.length)t1=Math.max(t1,Math.min(proj.at(-1).t,shot.launchT+8));
+  const R={frames:frames.filter(f=>f.t>=t0-.05&&f.t<=t1+.05),res,shot,proj,t0,t1,start:nowS(),speed:shot?1:.35};
+  if(!R.frames.length)R.frames=frames;
+  S.review=R;
+  const c=coach(res);R.coach=c;
+  const rec={t:Date.now(),club:cfg.club,mode:cfg.mode,score:res?res.score:null,tempo:res?res.ratio:null,hand:res?Math.round(res.handKmh):null,
+    shape:shot?shapeOf(shot.pts):null,dist:null,lat:null,ball:null,clubSpd:null,launch:null,ok:null,main:c&&!c.ok?c.title:''};
+  if(A&&A.r){rec.dist=Math.round(A.carry);rec.lat=Math.round(A.lat);rec.ball=Math.round(A.ball);rec.clubSpd=Math.round(A.clubSpd);rec.launch=Math.round(A.launch);rec.ok=A.ok}
+  R.rec=rec;R.A=A;S.last=R;session.push(rec);LS.set('session',session);
+  updateStats(R);
+  $('#bReplay').disabled=false;$('#bDetail').disabled=false;
+  chip(shot&&!(A&&A.r)?'No pude seguir bien la bola':'Repetición','busy');
+  const parts=[];
+  if(rec.dist!=null)parts.push(`${rec.dist} metros${rec.ok?'':', poco fiable'}`,`bola ${rec.ball}, palo ${rec.clubSpd} kilómetros por hora`);
+  if(shot&&rec.shape)parts.push('Bola '+rec.shape.toLowerCase());
+  if(!shot&&res)parts.push('Tempo '+res.ratio.toFixed(1)+' a 1');
+  if(c)parts.push(c.ok?c.title:'Corrige: '+c.title);
+  say(parts.join('. '));
+  clearTimeout(S.resumeT);S.resumeT=setTimeout(resume,shot?Math.max(9000,(t1-t0)*1000+3000):7000);
+}
+function resume(){clearTimeout(S.resumeT);S.phase='live';S.review=null;S.ball.ref=null;S.ball.prev=null;S.ball.state='idle';chip(S.pose?'En directo':'En directo (solo trazador)','live');hint()}
+function drawReview(){
+  const R=S.review;if(!R)return;
+  const span=R.t1-R.t0,el=(nowS()-R.start)*R.speed,tv=R.t0+Math.min(el%(span+1.5),span);
+  let f=R.frames[0];for(const q of R.frames)if(q.t<=tv)f=q;
+  vx.fillStyle='#000';vx.fillRect(0,0,view.width,view.height);
+  if(f&&f.bmp)vx.drawImage(f.bmp,S.fit.x,S.fit.y,S.fit.w,S.fit.h);
+  if(f&&f.lm&&R.res)skel(vx,f.lm,toV,Math.max(3,view.width/220));
+  if(R.proj&&R.proj.length>1)tracer(vx,R.proj,toV,tv,null);
+  else if(R.shot&&R.shot.pts.length>1)tracer(vx,R.shot.pts,toV,tv,null);
+  const d=devicePixelRatio||1;vx.fillStyle='#000a';vx.fillRect(0,view.height-34*d,view.width,34*d);
+  vx.fillStyle='#fff';vx.font=`600 ${15*d}px Barlow`;vx.fillText((R.res&&!R.shot?'Cámara lenta':'Repetición')+' — «Repetición» vuelve al directo',10*d,view.height-12*d);
+}
+view.addEventListener('click',e=>{
+  if(S.phase==='live'&&cfg.mode==='range'&&S.ball.state==='idle'){const p=fromV(e.clientX,e.clientY);if(p.x>0&&p.y>0&&p.x<PW&&p.y<PH){S.ball.spot=p;S.ball.cand=null;S.ball.candN=0;S.ball.ref=null;S.ball.stillT=0;hint();chip('Bola marcada','live')}}
+});
+
+/* ================= interfaz ================= */
+function updateStats(R){
+  const r=R.rec,q=r.ok===false?'≈':'';statLabels();
+  if(cfg.mode==='range'){
+    $('#s1').textContent=r.ball!=null?q+r.ball+' km/h':'–';
+    $('#s2').textContent=r.clubSpd!=null?q+r.clubSpd+' km/h':'–';
+    $('#s3').textContent=r.dist!=null?q+r.dist+' m':'–';
+    $('#s4').textContent=r.lat!=null?(Math.abs(r.lat)<3?'Recta':Math.abs(r.lat)+' m '+(r.lat>0?'dcha':'izda')):(r.shape||'–');
+  }else{
+    $('#s1').textContent=r.tempo?r.tempo.toFixed(1)+':1':'–';
+    $('#s2').textContent=r.hand?r.hand+' km/h':'–';
+    $('#s3').textContent=r.score!=null?r.score+'/100':'–';
+    $('#s4').textContent=R.coach&&!R.coach.ok&&R.coach.metric?(R.coach.metric.st==='bad'?'Corregir':'Mejorar'):'Bien';
+  }
+  const c=R.coach;
+  $('#tip').innerHTML=c?(c.ok?`<b>${esc(c.title)}</b> · ${esc(c.why)}`:`<b>Corrige: ${esc(c.title)}</b> · ${esc(c.drill)}`):`<span class="small">No vi bien el cuerpo en este golpe. Encuadra el cuerpo entero.</span>`;
+}
+$('#bReplay').onclick=()=>{if(S.phase==='review')resume();else if(S.last){S.last.start=nowS();S.review=S.last;S.phase='review';clearTimeout(S.resumeT);S.resumeT=setTimeout(resume,12000);chip('Repetición','busy')}};
+$('#bDetail').onclick=()=>{const R=S.last;if(!R)return;openDetail(R)};
+function openDetail(R){
+  const r=R.rec,lab={ok:'Bien',warn:'Mejorable',bad:'A corregir'};
+  $('#dTitle').textContent=`${r.club} · ${new Date(r.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}`;
+  const rows=[];
+  if(r.dist!=null)rows.push(['Metros (carry aprox.)',r.dist+' m'],['Desvío',Math.abs(r.lat)+' m '+(r.lat>=0?'derecha':'izquierda')],['Velocidad de bola',r.ball+' km/h'],['Velocidad de palo',r.clubSpd+' km/h'],['Fiabilidad',r.ok?'Buena':'Baja: la bola se vio poco']);
+  else if(R.shot)rows.push(['Vuelo','No pude seguir la bola lo suficiente para calcular los metros']);
+  if(r.shape)rows.push(['Forma',r.shape]);if(r.hand)rows.push(['Vel. manos (aprox.)',r.hand+' km/h']);if(R.res)rows.push(['Puntuación del swing',R.res.score+'/100']);
+  $('#dShot').innerHTML=rows.length?`<table><tbody>${rows.map(x=>`<tr><th>${esc(x[0])}</th><td>${esc(x[1])}</td></tr>`).join('')}</tbody></table><p class="small">Todo se calcula con la cámara: la velocidad y el ángulo de salida salen de cómo sube y se aleja la bola en los primeros fotogramas, la escala sale de tu altura, y los metros de simular el vuelo con el spin típico del palo. La velocidad del palo se deduce de la de la bola. Son aproximados.</p>`:'';
+  $('#dMet').innerHTML=R.res?R.res.M.map(m=>`<div class="m"><div class="row"><span>${esc(m.name)}</span><span class="tag ${m.st}">${lab[m.st]}</span></div><div class="row"><b>${esc(m.val)}</b><span class="small">${esc(m.ideal)}</span></div>${m.note?`<span class="small">${esc(m.note)}</span>`:''}</div>`).join(''):'<p class="small">Sin datos del cuerpo en este golpe.</p>';
+  const c=R.coach;$('#dCoach').innerHTML=c?`<div class="card"><h3>${esc(c.ok?c.title:'Lo primero: '+c.title)}</h3><p style="margin:0">${esc(c.why)}</p><div><span class="lab">Ejercicio</span><br>${esc(c.drill)}</div></div>`:'';
+  $('#dAI').innerHTML='';$('#bAI').disabled=!R.res;
+  $('#shDet').classList.remove('hide');
+}
+$('#detClose').onclick=()=>$('#shDet').classList.add('hide');
+
+/* ================= Claude ================= */
+async function keyImage(f){const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');x.drawImage(f.bmp,0,0,PW,PH);skel(x,f.lm,(a,b)=>({x:a,y:b}),3);return c.toDataURL('image/jpeg',.8).split(',')[1]}
+$('#bAI').onclick=async()=>{
+  const R=S.last;if(!R||!R.res)return;
+  if(!cfg.key){$('#dAI').innerHTML='<div class="card"><p style="margin:0">Añade tu clave de la API de Anthropic en Ajustes para el diagnóstico con Claude. Mientras tanto, arriba tienes el del entrenador integrado.</p></div>';return}
+  $('#bAI').disabled=true;$('#dAI').innerHTML='<p class="small">Claude está mirando tu swing…</p>';
+  try{
+    const imgs=[];for(const[n,f]of R.res.keys)if(f.bmp)imgs.push({n,d:await keyImage(f)});
+    const data={palo:R.rec.club,vista:cfg.mode==='range'?'desde atrás':cfg.view,mano:cfg.hand==='d'?'diestro':'zurdo',fallo_habitual:cfg.miss||'no indicado',medidas:R.res.M.map(m=>({medida:m.name,valor:m.val,ideal:m.ideal,estado:m.st})),bola:{forma:R.rec.shape,distancia_m:R.rec.dist,desvio_m:R.rec.lat}};
+    const content=[];imgs.forEach(i=>{content.push({type:'text',text:'Fotograma: '+i.n});content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:i.d}})});
+    content.push({type:'text',text:`Eres un entrenador de golf PGA experto en biomecánica. Los fotogramas llevan el esqueleto detectado (amarillo/rojo). Datos: ${JSON.stringify(data)}. Las medidas son de visión 2D y pueden fallar: contrástalas con las imágenes y relaciónalas con el vuelo de bola si lo hay.
+Responde SOLO con JSON válido en español: {"resumen":"2 frases","fallo_principal":{"titulo":"","explicacion":"","como_sentirlo":""},"fallos":[{"titulo":"","fase":"","evidencia":"","ejercicio":""}],"plan_sesion":["","",""]} (máximo 3 fallos).`});
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content}]})});
+    const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||('Error '+r.status));
+    const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');const d=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+    const fp=d.fallo_principal||{};
+    $('#dAI').innerHTML=`<div class="card"><h3>Claude: ${esc(fp.titulo)}</h3><p style="margin:0">${esc(d.resumen)}</p><p style="margin:0">${esc(fp.explicacion)}</p>${fp.como_sentirlo?`<p style="margin:0"><span class="lab">Siéntelo así</span><br>${esc(fp.como_sentirlo)}</p>`:''}</div>`+
+      (d.fallos||[]).map(f=>`<div class="card"><b>${esc(f.titulo)}</b> <span class="small">${esc(f.fase)}</span><div><span class="lab">Lo que se ve</span><br>${esc(f.evidencia)}</div><div><span class="lab">Ejercicio</span><br>${esc(f.ejercicio)}</div></div>`).join('')+
+      ((d.plan_sesion||[]).length?`<div class="card"><span class="lab">Plan para la sesión</span><ol style="margin:0;padding-inline-start:20px">${d.plan_sesion.map(p=>`<li>${esc(p)}</li>`).join('')}</ol></div>`:'');
+    say(fp.titulo?'Claude dice: '+fp.titulo:'');
+  }catch(e){$('#dAI').innerHTML=`<div class="card"><p style="margin:0">No se pudo obtener el diagnóstico: ${esc(e.message)}</p></div>`}
+  $('#bAI').disabled=false;
+};
+
+/* ================= ajustes ================= */
+$('#gear').onclick=()=>{$('#sHand').value=cfg.hand;$('#sView').value=cfg.view;$('#sHeight').value=cfg.height;$('#sVoice').value=cfg.voice;$('#sCamD').value=cfg.camD;$('#sLens').value=cfg.lens;$('#sMiss').value=cfg.miss;$('#sKey').value=cfg.key;$('#shSet').classList.remove('hide')};
+$('#setClose').onclick=()=>{cfg.hand=$('#sHand').value;cfg.view=$('#sView').value;cfg.height=+$('#sHeight').value||175;cfg.voice=$('#sVoice').value;cfg.camD=+$('#sCamD').value||3;cfg.lens=$('#sLens').value;cfg.miss=$('#sMiss').value;cfg.key=$('#sKey').value.trim();saveCfg();$('#shSet').classList.add('hide');hint()};
+
+/* ================= sesión ================= */
+$('#bSession').onclick=()=>{renderSession();$('#shSes').classList.remove('hide')};
+$('#sesClose').onclick=()=>$('#shSes').classList.add('hide');
+function renderSession(){
+  const today=new Date().toDateString(),s=session.filter(r=>new Date(r.t).toDateString()===today);
+  const by={};s.forEach(r=>{(by[r.club]=by[r.club]||[]).push(r)});
+  const rows=Object.entries(by).map(([c,a])=>{const d=a.filter(r=>r.dist!=null),avg=d.length?Math.round(d.reduce((x,r)=>x+r.dist,0)/d.length):null,sc=a.filter(r=>r.score!=null);return[c,a.length,avg,sc.length?Math.round(sc.reduce((x,r)=>x+r.score,0)/sc.length):null]});
+  $('#sesClubs').innerHTML=rows.length?`<table><thead><tr><th>Palo</th><th>Golpes</th><th>Media m</th><th>Swing</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]??'–'}</td><td>${r[3]??'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Aún no hay golpes hoy.</p>';
+  $('#sesList').innerHTML=s.slice().reverse().slice(0,40).map(r=>`<div class="m"><div class="row"><b>${esc(r.club)}${r.dist!=null?' · '+r.dist+' m':''}</b><span class="small">${new Date(r.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span></div><span class="small">${[r.shape,r.tempo?'tempo '+r.tempo.toFixed(1)+':1':'',r.score!=null?'swing '+r.score+'/100':''].filter(Boolean).map(esc).join(' · ')}</span>${r.main?`<span>Corrige: ${esc(r.main)}</span>`:''}</div>`).join('');
+}
+$('#sesCsv').onclick=()=>{
+  const h=['fecha','palo','modo','metros_aprox','desvio_m','vel_bola_kmh','vel_palo_kmh','forma','tempo','vel_manos_kmh','puntuacion','fallo'];
+  const lines=[h.join(';')].concat(session.map(r=>[new Date(r.t).toLocaleString('es-ES'),r.club,r.mode,r.dist??'',r.lat??'',r.ball??'',r.clubSpd??'',r.shape??'',r.tempo?r.tempo.toFixed(2):'',r.hand??'',r.score??'',(r.main||'').replace(/;/g,',')].join(';')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\n')],{type:'text/csv'}));a.download='sesion-golf.csv';a.click();
+};
+$('#sesClear').onclick=()=>{if($('#sesClear').dataset.k){session=[];LS.set('session',session);renderSession();$('#sesClear').textContent='Borrar sesión';delete $('#sesClear').dataset.k}else{$('#sesClear').dataset.k=1;$('#sesClear').textContent='Pulsa otra vez para borrar todo'}};
+
+if(!window.isSecureContext)$('#startErr').textContent='Abre esta página con https:// para poder usar la cámara.';
+}
+</script>
+</body>
+</html>
